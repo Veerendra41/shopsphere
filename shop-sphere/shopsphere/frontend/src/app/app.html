@@ -1,0 +1,79 @@
+<header>
+  <button class="brand" (click)="go('shop')">ShopSphere</button>
+  <input type="search" placeholder="Search products" aria-label="Search products"
+         [ngModel]="search()" (ngModelChange)="search.set($event); go('shop')">
+  <nav>
+    @if (user(); as u) {
+      <button (click)="showOrders()">My orders</button><button (click)="logout()">Log out {{ u.name }}</button>
+    } @else { <button (click)="go('login')">Log in</button> }
+    <button (click)="go('cart')">Cart ({{ count() }})</button>
+  </nav>
+</header>
+<main>
+  @if (message()) { <p role="alert">{{ message() }}</p> }
+  @switch (view()) {
+    @case ('shop') {
+      @if (selected(); as p) {
+        <section class="detail">
+          <img [src]="p.image" [alt]="p.name">
+          <div>
+            <h1>{{ p.name }}</h1><p>{{ p.description }}</p>
+            <h2>{{ p.price | currency:'INR':'symbol':'1.0-0' }}</h2>
+            <button class="primary" [disabled]="!p.stock" (click)="change(p, 1)">{{ p.stock ? 'Add to cart' : 'Out of stock' }}</button>
+            <button (click)="selected.set(null)">Back to products</button>
+          </div>
+        </section>
+      } @else {
+        <h1>New season essentials</h1>
+        <div class="filters">
+          @for (c of categories(); track c) { <button [class.active]="c === category()" (click)="category.set(c)">{{ c }}</button> }
+        </div>
+        <div class="grid">
+          @for (p of visible(); track p._id) {
+            <article>
+              <button class="photo" (click)="selected.set(p)"><img [src]="p.image" [alt]="p.name"></button>
+              <h3>{{ p.name }}</h3>
+              <p>{{ p.price | currency:'INR':'symbol':'1.0-0' }}</p>
+              <button class="primary" [disabled]="!p.stock" (click)="change(p, 1)">Add to cart</button>
+            </article>
+          } @empty { <p>No products found. Try another search or category.</p> }
+        </div>
+      }
+    }
+    @case ('cart') {
+      <h1>Your cart</h1>
+      @for (l of cart(); track l.product._id) {
+        <div class="row">
+          <span>{{ l.product.name }}</span>
+          <span><button (click)="change(l.product, -1)" aria-label="Decrease">−</button> {{ l.qty }}
+          <button (click)="change(l.product, 1)" aria-label="Increase">+</button></span>
+          <span>{{ l.qty * l.product.price | currency:'INR':'symbol':'1.0-0' }}</span>
+        </div>
+      } @empty { <p>Your cart is empty. Add a product to get started.</p> }
+      @if (count()) {
+        <h2>Total {{ total() | currency:'INR':'symbol':'1.0-0' }}</h2>
+        <div class="stack">
+          <textarea [(ngModel)]="address" placeholder="Delivery address" aria-label="Delivery address"></textarea>
+          <button class="primary" (click)="checkout()">{{ user() ? 'Place order (cash on delivery)' : 'Log in to order' }}</button>
+        </div>
+      }
+    }
+    @case ('login') {
+      <div class="stack">
+        <h1>{{ registering ? 'Create account' : 'Log in' }}</h1>
+        @if (registering) { <input [(ngModel)]="form.name" placeholder="Name" aria-label="Name"> }
+        <input type="email" [(ngModel)]="form.email" placeholder="Email" aria-label="Email">
+        <input type="password" [(ngModel)]="form.password" placeholder="Password (8+ characters)" aria-label="Password" (keyup.enter)="signIn()">
+        <button class="primary" (click)="signIn()">{{ registering ? 'Create account' : 'Log in' }}</button>
+        <button (click)="registering = !registering">{{ registering ? 'I already have an account' : 'Create a new account' }}</button>
+      </div>
+    }
+    @case ('orders') {
+      <h1>My orders</h1>
+      @for (o of orders(); track o._id) {
+        <div class="row"><span>{{ o.createdAt | date:'mediumDate' }}</span><span>{{ o.status }}</span>
+        <span>{{ o.total | currency:'INR':'symbol':'1.0-0' }}</span></div>
+      } @empty { <p>No orders yet.</p> }
+    }
+  }
+</main>

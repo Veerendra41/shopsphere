@@ -1,31 +1,17 @@
 # ShopSphere
+MEAN stack e-commerce: Angular, Express, Node.js, MongoDB, JWT, Docker.
 
-Needs Node.js (current LTS) and MongoDB running locally.
+## Features
+Register and login, search and category filters, cart, wishlist,
+cash on delivery orders, admin dashboard.
 
-## Backend
-    cd backend
-    npm install
-    cp .env.example .env     # set JWT_SECRET
-    npm run seed             # WARNING: replaces all products with samples
-    npm start
+## Run
+    echo "JWT_SECRET=$(openssl rand -hex 32)" > .env
+    sudo docker-compose up -d
+    sudo docker-compose exec api node seed.js   # first time only; replaces products
 
-## Frontend (second terminal, from the shopsphere folder)
-    npx @angular/cli@latest new shop-ui --defaults --skip-git
-    cp -r frontend/src/. shop-ui/src/
-    cp frontend/proxy.conf.json shop-ui/
     cd shop-ui
+    npm install
     npx ng serve --proxy-config proxy.conf.json
 
 Open http://localhost:4200
-
-## Make yourself admin
-Register on the site, then in mongosh:
-
-    use shopsphere
-    db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
-
-Log in again (API/Postman) to get an admin token.
-
-## Not built yet
-Wishlist, admin dashboard screens (the APIs exist), category management,
-online payment, saved login and cart after refresh, separate Angular pages and routing.

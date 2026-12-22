@@ -67,6 +67,7 @@ app.get('/api/orders', auth, admin, async (req, res) =>
 app.patch('/api/orders/:id', auth, admin, async (req, res) =>
   res.json(await Order.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true })));
 
+app.use(express.static(import.meta.dirname + '/../shop-ui/dist/shop-ui/browser'));
 app.use((err, req, res, next) => fail(res, 400, 'Request could not be processed'));
 
 await mongoose.connect(process.env.MONGO_URI);

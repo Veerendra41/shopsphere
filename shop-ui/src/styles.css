@@ -21,3 +21,18 @@ img { width: 100%; display: block; }
 .grid img, .detail img { aspect-ratio: 4 / 5; object-fit: cover; }
 
 select { font: inherit; padding: .5rem; margin-right: .5rem; margin-bottom: .5rem; }
+
+.order { max-width: 640px; padding: 0 1rem 1rem; margin-bottom: 1rem; border: 1px solid #e8eaee; border-radius: 6px; }
+
+.hero { padding: clamp(1.5rem, 6vw, 4rem); margin-bottom: 1.5rem; background: #1b2430; color: #fff; border-radius: 8px; }
+.hero h1 { margin: 0 0 .5rem; }
+.hero p { margin: 0; }
+.sort { display: block; margin: 1rem 0 0 auto; }
+header { position: sticky; top: 0; background: #fff; z-index: 1; }
+article h3 { margin: .75rem 0 .25rem; }
+@media (max-width: 600px) {
+  header { position: static; }
+  header input { flex-basis: 100%; order: 1; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .75rem; }
+  article button, article select { max-width: 100%; }
+}

@@ -67,8 +67,19 @@ app.get('/api/orders/mine', auth, async (req, res) =>
   res.json(await Order.find({ user: req.user.id }).sort('-createdAt')));
 app.get('/api/orders', auth, admin, async (req, res) =>
   res.json(await Order.find().populate('user', 'name email').sort('-createdAt')));
-app.patch('/api/orders/:id', auth, admin, async (req, res) =>
-  res.json(await Order.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true })));
+// The status condition makes sure stock is returned only once
+const restock = order => Promise.all(order.items.map(i =>
+  Product.updateOne({ _id: i.product }, { $inc: { stock: i.qty } })));
+const setStatus = async (res, filter, status) => {
+  const order = await Order.findOneAndUpdate(filter, { status }, { new: true, runValidators: true });
+  if (!order) return fail(res, 409, 'This order can no longer be changed');
+  if (status === 'Cancelled') await restock(order);
+  res.json(order);
+};
+app.patch('/api/orders/:id', auth, admin, (req, res) =>
+  setStatus(res, { _id: req.params.id, status: { $ne: 'Cancelled' } }, req.body.status));
+app.post('/api/orders/:id/cancel', auth, (req, res) =>
+  setStatus(res, { _id: req.params.id, user: req.user.id, status: 'Placed' }, 'Cancelled'));
 
 app.use(express.static(import.meta.dirname + '/../shop-ui/dist/shop-ui/browser'));
 app.use((err, req, res, next) => fail(res, 400, 'Request could not be processed'));

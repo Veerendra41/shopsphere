@@ -36,9 +36,11 @@ export class App {
   }
 
   categories = computed(() => ['All', ...new Set(this.products().map(p => p.category))]);
+  sort = signal('');
   visible = computed(() => this.products().filter(p =>
     (this.category() === 'All' || p.category === this.category()) &&
-    p.name.toLowerCase().includes(this.search().toLowerCase())));
+    p.name.toLowerCase().includes(this.search().toLowerCase()))
+    .sort((a, b) => this.sort() === 'low' ? a.price - b.price : this.sort() === 'high' ? b.price - a.price : 0));
   count = computed(() => this.cart().reduce((s, l) => s + l.qty, 0));
   total = computed(() => this.cart().reduce((s, l) => s + l.qty * l.product.price, 0));
 
@@ -87,6 +89,11 @@ export class App {
     const items = this.cart().map(l => ({ id: l.product._id, qty: l.qty, size: l.size }));
     this.http.post('/api/orders', { items, address: this.address }, this.options()).subscribe({
       next: () => { this.cart.set([]); this.load(); this.showOrders(); }, error: this.error });
+  }
+  cancelOrder(id: string) {
+    if (!confirm('Cancel this order?')) return;
+    this.http.post(`/api/orders/${id}/cancel`, {}, this.options()).subscribe({
+      next: () => { this.load(); this.showOrders(); }, error: this.error });
   }
   showOrders() {
     this.go('orders');

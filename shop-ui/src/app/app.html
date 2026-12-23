@@ -32,10 +32,18 @@
           </div>
         </section>
       } @else {
-        <h1>New season essentials</h1>
+        <section class="hero">
+          <h1>New season essentials</h1>
+          <p>Fashion, electronics and home picks. Cash on delivery.</p>
+        </section>
         <div class="filters">
           @for (c of categories(); track c) { <button [class.active]="c === category()" (click)="category.set(c)">{{ c }}</button> }
         </div>
+        <select class="sort" [ngModel]="sort()" (ngModelChange)="sort.set($event)" aria-label="Sort products">
+          <option value="">Sort: Featured</option>
+          <option value="low">Price: Low to high</option>
+          <option value="high">Price: High to low</option>
+        </select>
         <div class="grid">
           @for (p of visible(); track p._id) {
             <article>
@@ -103,8 +111,16 @@
     @case ('orders') {
       <h1>My orders</h1>
       @for (o of orders(); track o._id) {
-        <div class="row"><span>{{ o.createdAt | date:'mediumDate' }}</span><span>{{ o.status }}</span>
-        <span>{{ o.total | currency:'INR':'symbol':'1.0-0' }}</span></div>
+        <div class="order">
+          <div class="row"><span>{{ o.createdAt | date:'medium' }}</span><strong>{{ o.status }}</strong></div>
+          @for (i of o.items; track $index) {
+            <div class="row"><span>{{ i.name }} {{ i.size }} × {{ i.qty }}</span>
+            <span>{{ i.price * i.qty | currency:'INR':'symbol':'1.0-0' }}</span></div>
+          }
+          <p>Deliver to: {{ o.address }}</p>
+          <p><strong>Total {{ o.total | currency:'INR':'symbol':'1.0-0' }}</strong></p>
+          @if (o.status === 'Placed') { <button (click)="cancelOrder(o._id)">Cancel order</button> }
+        </div>
       } @empty { <p>No orders yet.</p> }
     }
   }

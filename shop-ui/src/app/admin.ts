@@ -73,6 +73,6 @@ export class Admin implements OnInit {
       this.http.delete(`/api/products/${p._id}`, this.options()).subscribe({ next: this.done, error: this.error });
   }
   setStatus(id: string, status: string) {
-    this.http.patch(`/api/orders/${id}`, { status }, this.options()).subscribe({ next: this.done, error: this.error });
+    this.http.patch(`/api/orders/${id}`, { status }, this.options()).subscribe({ next: this.done, error: e => { this.error(e); this.load(); } });
   }
 }

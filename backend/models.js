@@ -19,7 +19,7 @@ export const Product = model('Product', new Schema({
 
 export const Order = model('Order', new Schema({
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-  items: [{ product: Schema.Types.ObjectId, name: String, price: Number, qty: Number }],
+  items: [{ product: Schema.Types.ObjectId, name: String, price: Number, qty: Number, size: String }],
   total: Number,
   address: { type: String, required: true },
   status: { type: String, enum: ['Placed', 'Shipped', 'Delivered', 'Cancelled'], default: 'Placed' }

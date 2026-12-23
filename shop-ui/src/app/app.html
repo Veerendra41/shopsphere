@@ -4,6 +4,7 @@
          [ngModel]="search()" (ngModelChange)="search.set($event); go('shop')">
   <nav>
     @if (user(); as u) {
+      @if (u.role === 'admin') { <button (click)="go('admin')">Admin</button> }
       <button (click)="showOrders()">My orders</button><button (click)="logout()">Log out {{ u.name }}</button>
     } @else { <button (click)="go('login')">Log in</button> }
     <button (click)="go('wishlist')">Wishlist ({{ saved().length }})</button>
@@ -20,7 +21,13 @@
           <div>
             <h1>{{ p.name }}</h1><p>{{ p.description }}</p>
             <h2>{{ p.price | currency:'INR':'symbol':'1.0-0' }}</h2>
-            <button class="primary" [disabled]="!p.stock" (click)="change(p, 1)">{{ p.stock ? 'Add to cart' : 'Out of stock' }}</button>
+            @if (sizesFor(p).length) {
+              <select [ngModel]="chosen()[p._id] || ''" (ngModelChange)="chooseSize(p._id, $event)" aria-label="Size">
+                <option value="">Select size</option>
+                @for (s of sizesFor(p); track s) { <option [value]="s">{{ s }}</option> }
+              </select>
+            }
+            <button class="primary" [disabled]="!p.stock || needsSize(p)" (click)="change(p, 1)">{{ p.stock ? 'Add to cart' : 'Out of stock' }}</button>
             <button (click)="selected.set(null)">Back to products</button>
           </div>
         </section>
@@ -35,7 +42,13 @@
               <button class="photo" (click)="selected.set(p)"><img [src]="p.image" [alt]="p.name"></button>
               <h3>{{ p.name }}</h3>
               <p>{{ p.price | currency:'INR':'symbol':'1.0-0' }}</p>
-              <button class="primary" [disabled]="!p.stock" (click)="change(p, 1)">Add to cart</button>
+              @if (sizesFor(p).length) {
+              <select [ngModel]="chosen()[p._id] || ''" (ngModelChange)="chooseSize(p._id, $event)" aria-label="Size">
+                <option value="">Select size</option>
+                @for (s of sizesFor(p); track s) { <option [value]="s">{{ s }}</option> }
+              </select>
+            }
+            <button class="primary" [disabled]="!p.stock || needsSize(p)" (click)="change(p, 1)">Add to cart</button>
               <button (click)="toggleWish(p._id)" [attr.aria-pressed]="wishlist().includes(p._id)">{{ wishlist().includes(p._id) ? '♥ Saved' : '♡ Save' }}</button>
             </article>
           } @empty { <p>No products found. Try another search or category.</p> }
@@ -47,18 +60,24 @@
       @for (p of saved(); track p._id) {
         <div class="row">
           <span>{{ p.name }}</span>
-          <span><button [disabled]="!p.stock" (click)="change(p, 1)">Add to cart</button>
+          <span>@if (sizesFor(p).length) {
+              <select [ngModel]="chosen()[p._id] || ''" (ngModelChange)="chooseSize(p._id, $event)" aria-label="Size">
+                <option value="">Select size</option>
+                @for (s of sizesFor(p); track s) { <option [value]="s">{{ s }}</option> }
+              </select>
+            }
+            <button [disabled]="!p.stock || needsSize(p)" (click)="change(p, 1)">Add to cart</button>
           <button (click)="toggleWish(p._id)">Remove</button></span>
         </div>
       } @empty { <p>Your wishlist is empty. Save a product to see it here.</p> }
     }
     @case ('cart') {
       <h1>Your cart</h1>
-      @for (l of cart(); track l.product._id) {
+      @for (l of cart(); track l.product._id + l.size) {
         <div class="row">
-          <span>{{ l.product.name }}</span>
-          <span><button (click)="change(l.product, -1)" aria-label="Decrease">−</button> {{ l.qty }}
-          <button (click)="change(l.product, 1)" aria-label="Increase">+</button></span>
+          <span>{{ l.product.name }} {{ l.size }}</span>
+          <span><button (click)="change(l.product, -1, l.size)" aria-label="Decrease">−</button> {{ l.qty }}
+          <button (click)="change(l.product, 1, l.size)" aria-label="Increase">+</button></span>
           <span>{{ l.qty * l.product.price | currency:'INR':'symbol':'1.0-0' }}</span>
         </div>
       } @empty { <p>Your cart is empty. Add a product to get started.</p> }
@@ -80,6 +99,7 @@
         <button (click)="registering = !registering">{{ registering ? 'I already have an account' : 'Create a new account' }}</button>
       </div>
     }
+    @case ('admin') { <app-admin [token]="user()!.token" (changed)="load()" /> }
     @case ('orders') {
       <h1>My orders</h1>
       @for (o of orders(); track o._id) {

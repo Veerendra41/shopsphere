@@ -8,19 +8,21 @@ function read<T>(key: string, fallback: T): T {
   catch { return fallback; }
 }
 
-interface Product { _id: string; name: string; category: string; price: number; stock: number; image: string; description: string; }
-interface Line { product: Product; qty: number; }
+import { Admin } from './admin';
 
-@Component({ selector: 'app-root', imports: [FormsModule, CurrencyPipe, DatePipe], templateUrl: './app.html' })
+interface Product { _id: string; name: string; category: string; price: number; stock: number; image: string; description: string; }
+interface Line { product: Product; qty: number; size: string; }
+
+@Component({ selector: 'app-root', imports: [FormsModule, CurrencyPipe, DatePipe, Admin], templateUrl: './app.html' })
 export class App {
   private http = inject(HttpClient);
-  view = signal<'shop' | 'cart' | 'wishlist' | 'login' | 'orders'>('shop');
+  view = signal<'shop' | 'cart' | 'wishlist' | 'login' | 'orders' | 'admin'>('shop');
   products = signal<Product[]>([]);
   search = signal('');
   category = signal('All');
   selected = signal<Product | null>(null);
   cart = signal<Line[]>(read('cart', []));
-  user = signal<{ name: string; token: string } | null>(read('user', null));
+  user = signal<{ name: string; role: string; token: string } | null>(read('user', null));
   orders = signal<any[]>([]);
   message = signal('');
   registering = false;
@@ -52,16 +54,26 @@ export class App {
     this.message.set(e.error?.message || 'Cannot reach the server');
   };
   load() { this.http.get<Product[]>('/api/products').subscribe({ next: p => this.products.set(p), error: this.error }); }
-  go(view: 'shop' | 'cart' | 'wishlist' | 'login' | 'orders') { this.view.set(view); this.selected.set(null); this.message.set(''); }
+  go(view: 'shop' | 'cart' | 'wishlist' | 'login' | 'orders' | 'admin') { this.view.set(view); this.selected.set(null); this.message.set(''); }
 
-  change(product: Product, step: number) {
+  chosen = signal<Record<string, string>>({});
+  sizesFor(p: Product): string[] {
+    if (p.category.trim().toLowerCase() !== 'fashion') return [];
+    return /sneaker|shoe/i.test(p.name) ? ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10'] : ['S', 'M', 'L', 'XL', 'XXL'];
+  }
+  chooseSize(id: string, size: string) { this.chosen.update(c => ({ ...c, [id]: size })); }
+  needsSize(p: Product) { return this.sizesFor(p).length > 0 && !this.chosen()[p._id]; }
+
+  change(product: Product, step: number, size = this.chosen()[product._id] || '') {
     this.cart.update(lines => {
-      const qty = (lines.find(l => l.product._id === product._id)?.qty || 0) + step;
-      if (qty > product.stock) return lines;
-      if (qty < 1) return lines.filter(l => l.product._id !== product._id);
-      return lines.some(l => l.product._id === product._id)
-        ? lines.map(l => l.product._id === product._id ? { product, qty } : l)
-        : [...lines, { product, qty }];
+      const same = (l: Line) => l.product._id === product._id && (l.size || '') === size;
+      const inCart = lines.filter(l => l.product._id === product._id).reduce((n, l) => n + l.qty, 0);
+      if (step > 0 && inCart >= product.stock) return lines;
+      const qty = (lines.find(same)?.qty || 0) + step;
+      if (qty < 1) return lines.filter(l => !same(l));
+      return lines.some(same)
+        ? lines.map(l => same(l) ? { product, qty, size } : l)
+        : [...lines, { product, qty, size }];
     });
   }
   signIn() {
@@ -72,7 +84,7 @@ export class App {
   logout() { this.user.set(null); this.orders.set([]); this.go('shop'); }
   checkout() {
     if (!this.user()) return this.go('login');
-    const items = this.cart().map(l => ({ id: l.product._id, qty: l.qty }));
+    const items = this.cart().map(l => ({ id: l.product._id, qty: l.qty, size: l.size }));
     this.http.post('/api/orders', { items, address: this.address }, this.options()).subscribe({
       next: () => { this.cart.set([]); this.load(); this.showOrders(); }, error: this.error });
   }

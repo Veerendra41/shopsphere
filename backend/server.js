@@ -51,10 +51,13 @@ app.post('/api/orders', auth, async (req, res) => {
   const taken = [];
   const restore = () => Promise.all(taken.map(t => Product.updateOne({ _id: t.product }, { $inc: { stock: t.qty } })));
   try {
-    for (const { id, qty } of items) {
+    for (const { id, qty, size } of items) {
       const p = await Product.findOneAndUpdate({ _id: id, stock: { $gte: qty } }, { $inc: { stock: -qty } });
       if (!p) { await restore(); return fail(res, 409, 'An item is out of stock'); }
-      taken.push({ product: p._id, name: p.name, price: p.price, qty });
+      taken.push({ product: p._id, name: p.name, price: p.price, qty, size });
+      if (p.category.trim().toLowerCase() === 'fashion' && !size) {
+        await restore(); return fail(res, 400, 'Select a size for fashion items');
+      }
     }
     const total = taken.reduce((s, t) => s + t.price * t.qty, 0);
     res.status(201).json(await Order.create({ user: req.user.id, items: taken, total, address }));

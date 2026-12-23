@@ -36,3 +36,5 @@ article h3 { margin: .75rem 0 .25rem; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .75rem; }
   article button, article select { max-width: 100%; }
 }
+
+.sizes { margin-bottom: 1rem; }

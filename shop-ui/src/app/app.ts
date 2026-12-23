@@ -84,11 +84,31 @@ export class App {
       error: this.error });
   }
   logout() { this.user.set(null); this.orders.set([]); this.go('shop'); }
-  checkout() {
+  busy = signal(false);
+  open(p: Product) { this.go('shop'); this.selected.set(p); scrollTo(0, 0); }
+  checkout(payment: 'cod' | 'online' = 'cod') {
     if (!this.user()) return this.go('login');
+    if (this.busy()) return;
+    if (payment === 'online' && !(window as any).Razorpay)
+      return this.message.set('Payment window did not load. Check your internet and refresh');
+    this.busy.set(true);
+    this.message.set('');
     const items = this.cart().map(l => ({ id: l.product._id, qty: l.qty, size: l.size }));
-    this.http.post('/api/orders', { items, address: this.address }, this.options()).subscribe({
-      next: () => { this.cart.set([]); this.load(); this.showOrders(); }, error: this.error });
+    this.http.post<any>('/api/orders', { items, address: this.address, payment }, this.options()).subscribe({
+      next: r => payment === 'online' ? this.pay(r) : this.finish(), error: this.failed });
+  }
+  private failed = (e: any) => { this.busy.set(false); this.error(e); };
+  private finish() { this.busy.set(false); this.cart.set([]); this.load(); this.showOrders(); }
+  private pay(r: any) {
+    const url = `/api/orders/${r.orderId}`;
+    new (window as any).Razorpay({
+      key: r.keyId, order_id: r.razorpayOrderId, amount: r.amount, currency: 'INR', name: 'ShopSphere',
+      handler: (result: any) => this.http.post(`${url}/verify`, result, this.options())
+        .subscribe({ next: () => this.finish(), error: this.failed }),
+      modal: { ondismiss: () => this.http.post(`${url}/cancel`, {}, this.options()).subscribe({
+        next: () => { this.busy.set(false); this.load(); this.message.set('Payment cancelled. Your cart is still here'); },
+        error: this.failed }) }
+    }).open();
   }
   cancelOrder(id: string) {
     if (!confirm('Cancel this order?')) return;

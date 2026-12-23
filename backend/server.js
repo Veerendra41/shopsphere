@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
@@ -42,6 +43,29 @@ app.delete('/api/products/:id', auth, admin, async (req, res) => {
   res.status(204).end();
 });
 
+async function razorpayOrder(total) {
+  const key = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString('base64');
+  const r = await fetch('https://api.razorpay.com/v1/orders', {
+    method: 'POST',
+    headers: { Authorization: `Basic ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ amount: Math.round(total * 100), currency: 'INR' }) });
+  if (!r.ok) { console.error('Razorpay', r.status, await r.text()); throw new Error('Payment setup failed'); }
+  return r.json();
+}
+
+app.post('/api/orders/:id/verify', auth, async (req, res) => {
+  const order = await Order.findOne({ _id: req.params.id, user: req.user.id, status: { $ne: 'Cancelled' } });
+  if (!order?.razorpayOrderId) return fail(res, 404, 'Order not found');
+  const expected = createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+    .update(`${order.razorpayOrderId}|${req.body.razorpay_payment_id}`).digest('hex');
+  const got = String(req.body.razorpay_signature || '');
+  if (got.length !== expected.length || !timingSafeEqual(Buffer.from(got), Buffer.from(expected)))
+    return fail(res, 400, 'Payment could not be verified');
+  order.paymentStatus = 'Paid';
+  order.razorpayPaymentId = req.body.razorpay_payment_id;
+  res.json(await order.save());
+});
+
 // Prices and stock come from the database, never from the browser
 app.post('/api/orders', auth, async (req, res) => {
   const { items, address } = req.body;
@@ -60,7 +84,13 @@ app.post('/api/orders', auth, async (req, res) => {
       }
     }
     const total = taken.reduce((s, t) => s + t.price * t.qty, 0);
-    res.status(201).json(await Order.create({ user: req.user.id, items: taken, total, address }));
+    const online = req.body.payment === 'online';
+    const rz = online ? await razorpayOrder(total) : null;
+    const order = await Order.create({ user: req.user.id, items: taken, total, address,
+      paymentMethod: online ? 'Online' : 'COD', razorpayOrderId: rz?.id });
+    res.status(201).json(online
+      ? { orderId: order.id, razorpayOrderId: rz.id, amount: rz.amount, keyId: process.env.RAZORPAY_KEY_ID }
+      : order);
   } catch (e) { await restore(); throw e; }
 });
 app.get('/api/orders/mine', auth, async (req, res) =>

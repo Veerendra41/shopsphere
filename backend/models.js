@@ -22,5 +22,9 @@ export const Order = model('Order', new Schema({
   items: [{ product: Schema.Types.ObjectId, name: String, price: Number, qty: Number, size: String }],
   total: Number,
   address: { type: String, required: true },
+  paymentMethod: { type: String, default: 'COD' },
+  paymentStatus: { type: String, default: 'Pending' },
+  razorpayOrderId: String,
+  razorpayPaymentId: String,
   status: { type: String, enum: ['Placed', 'Shipped', 'Delivered', 'Cancelled'], default: 'Placed' }
 }, { timestamps: true }));

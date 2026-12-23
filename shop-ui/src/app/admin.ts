@@ -33,7 +33,7 @@ import { FormsModule } from '@angular/forms';
     <h2>Orders</h2>
     @for (o of orders(); track o._id) {
       <div class="row">
-        <span>{{ o.user?.name }}, ₹{{ o.total }}, {{ o.address }} | @for (i of o.items; track $index) { {{ i.name }} {{ i.size }} x{{ i.qty }}; }</span>
+        <span>{{ o.user?.name }}, ₹{{ o.total }}, {{ o.address }} | {{ o.paymentMethod }}: {{ o.paymentStatus }} | @for (i of o.items; track $index) { {{ i.name }} {{ i.size }} x{{ i.qty }}; }</span>
         <select [ngModel]="o.status" (ngModelChange)="setStatus(o._id, $event)" aria-label="Order status">
           @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
         </select>

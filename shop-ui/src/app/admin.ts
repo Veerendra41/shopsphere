@@ -1,6 +1,8 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+
+import { Store } from './store';
 
 @Component({
   selector: 'app-admin',
@@ -43,8 +45,7 @@ import { FormsModule } from '@angular/forms';
 })
 export class Admin implements OnInit {
   private http = inject(HttpClient);
-  token = input.required<string>();
-  changed = output<void>();
+  private store = inject(Store);
   products = signal<any[]>([]);
   orders = signal<any[]>([]);
   message = signal('');
@@ -52,9 +53,9 @@ export class Admin implements OnInit {
   form: any = {};
 
   ngOnInit() { this.load(); }
-  private options() { return { headers: { Authorization: `Bearer ${this.token()}` } }; }
+  private options() { return {}; }
   private error = (e: any) => this.message.set(e.error?.message || 'Cannot reach the server');
-  private done = () => { this.message.set(''); this.reset(); this.load(); this.changed.emit(); };
+  private done = () => { this.message.set(''); this.reset(); this.load(); this.store.load(); };
 
   load() {
     this.http.get<any[]>('/api/products').subscribe({ next: p => this.products.set(p), error: this.error });

@@ -1,0 +1,35 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { Store } from './store';
+
+@Component({ selector: 'app-shop', imports: [CurrencyPipe, RouterLink], template: `
+<section class="hero"><h1>New season essentials</h1><p>Fashion, electronics and home picks.</p></section>
+<div class="filters">
+  @for (c of categories(); track c) { <button [class.active]="c === category()" (click)="category.set(c)">{{ c }}</button> }
+</div>
+<select class="sort" (change)="sort.set($any($event.target).value)" aria-label="Sort products">
+  <option value="">Sort: Featured</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option>
+</select>
+<div class="grid">
+  @for (p of visible(); track p._id) {
+    <article>
+      <a [routerLink]="['/product', p._id]"><img [src]="p.image" [alt]="p.name"></a>
+      <h3>{{ p.name }}</h3>
+      <p>{{ p.price | currency:'INR':'symbol':'1.0-0' }}</p>
+      @if (store.sizes(p).length) { <a class="primary" [routerLink]="['/product', p._id]">Add to cart</a> }
+      @else { <button class="primary" [disabled]="!p.stock" (click)="store.change(p, 1)">Add to cart</button> }
+      <button (click)="store.toggleWish(p._id)">{{ store.wishlist().includes(p._id) ? '♥ Saved' : '♡ Save' }}</button>
+    </article>
+  } @empty { <p>No products found.</p> }
+</div>` })
+export class Shop {
+  store = inject(Store);
+  category = signal('All');
+  sort = signal('');
+  categories = computed(() => ['All', ...new Set(this.store.products().map(p => p.category))]);
+  visible = computed(() => this.store.products()
+    .filter(p => (this.category() === 'All' || p.category === this.category()) &&
+      p.name.toLowerCase().includes(this.store.search().toLowerCase()))
+    .sort((a, b) => this.sort() === 'low' ? a.price - b.price : this.sort() === 'high' ? b.price - a.price : 0));
+}

@@ -1,17 +1,32 @@
 # ShopSphere
-MEAN stack e-commerce: Angular, Express, Node.js, MongoDB, JWT, Docker.
+
+![CI](https://github.com/Veerendra41/shopsphere/actions/workflows/ci.yml/badge.svg)
+
+E-commerce app built with MongoDB, Express, Angular and Node.js.
 
 ## Features
-Register and login, search and category filters, cart, wishlist,
-cash on delivery orders, admin dashboard.
+- JWT login with customer and admin roles
+- Search, category filter, price sort, sizes, cart, wishlist
+- Razorpay (test mode) with server-side signature check, and cash on delivery
+- Order history, cancel with stock restore
+- Admin: manage products and order status
+- Helmet, rate limiting, API tests, Docker, CI
 
-## Run
-    echo "JWT_SECRET=$(openssl rand -hex 32)" > .env
+## Architecture
+    Angular -> Express REST API -> MongoDB
+                     |
+                  Razorpay
+
+## Run locally
+Create `.env` with `JWT_SECRET`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+
     sudo docker-compose up -d
     sudo docker-compose exec api node seed.js   # first time only; replaces products
-
-    cd shop-ui
-    npm install
+    cd shop-ui && npm install
     npx ng serve --proxy-config proxy.conf.json
 
-Open http://localhost:4200
+## Tests
+    sudo docker-compose exec -e MONGO_URI=mongodb://mongo:27017/shopsphere_test api npm test
+
+## Known limitations
+No payment webhooks or automatic refunds yet.

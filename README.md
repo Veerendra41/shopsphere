@@ -30,3 +30,8 @@ Create `.env` with `JWT_SECRET`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
 
 ## Known limitations
 No payment webhooks or automatic refunds yet.
+
+## Screenshots
+![Homepage](screenshots/home.png)
+![Product page](screenshots/product.png)
+![Admin dashboard](screenshots/admin.png)

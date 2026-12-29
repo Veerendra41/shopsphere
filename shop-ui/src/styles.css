@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Oswald:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 :root { color-scheme: dark; --bg: #1c0f33; --card: #2e1a4d; --line: #4b2f78; --text: #f2efe9; --muted: #cdbfe6; --gold: #f2c75c; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
@@ -68,3 +68,5 @@ header nav a, header nav button { background: transparent; border-color: rgb(255
 .hero { background: linear-gradient(120deg, #17479e, #0a1f44); color: #fff; border: 0; border-left: 8px solid #d71921; }
 .hero p { color: #dbe6fb; }
 [role=alert] { color: #a8261f; }
+/* Font */
+body, h1, h2, h3, .brand, article h3, button, input, textarea, select { font-family: 'Poppins', system-ui, sans-serif; text-transform: none; letter-spacing: normal; }

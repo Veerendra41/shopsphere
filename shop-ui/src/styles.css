@@ -1,6 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Oswald:wght@500;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Pacifico:wght@700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Teko:wght@500;700&display=swap');
 :root { color-scheme: dark; --bg: #1c0f33; --card: #2e1a4d; --line: #4b2f78; --text: #f2efe9; --muted: #cdbfe6; --gold: #f2c75c; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }

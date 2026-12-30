@@ -14,13 +14,14 @@ import { Store } from './store';
 <div class="grid">
   @for (p of visible(); track p._id) {
     <article>
-      <a [routerLink]="['/product', p._id]"><img [src]="p.image" [alt]="p.name"></a>
+      <button class="wish" (click)="store.toggleWish(p._id)" [attr.aria-pressed]="store.wishlist().includes(p._id)"
+              [attr.aria-label]="'Wishlist ' + p.name">{{ store.wishlist().includes(p._id) ? '♥' : '♡' }}</button>
+      <a [routerLink]="['/product', p._id]"><img [src]="p.image" [alt]="p.name" loading="lazy" width="800" height="1000"></a>
       <h3>{{ p.name }}</h3>
-      @if (p.reviews) { <small>★ {{ p.rating }} ({{ p.reviews }})</small> }
+      <small>{{ p.reviews ? '★ ' + p.rating + ' (' + p.reviews + ')' : 'No ratings yet' }}</small>
       <p>{{ p.price | currency:'INR':'symbol':'1.0-0' }}</p>
       @if (store.sizes(p).length) { <a class="primary" [routerLink]="['/product', p._id]">Add to cart</a> }
-      @else { <button class="primary" [disabled]="!p.stock" (click)="store.change(p, 1)">Add to cart</button> }
-      <button (click)="store.toggleWish(p._id)">{{ store.wishlist().includes(p._id) ? '♥ Saved' : '♡ Save' }}</button>
+      @else { <button class="primary" [disabled]="!p.stock" (click)="store.change(p, 1)">{{ p.stock ? 'Add to cart' : 'Out of stock' }}</button> }
     </article>
   } @empty { <p>No products found.</p> }
 </div>` })
@@ -28,7 +29,11 @@ export class Shop {
   store = inject(Store);
   category = signal('All');
   sort = signal('');
-  categories = computed(() => ['All', ...new Set(this.store.products().map(p => p.category))]);
+  categories = computed(() => {
+    const order = ['Electronics', 'Home', 'Fashion', 'Accessories'];
+    const rank = (c: string) => (order.indexOf(c) + 1) || 99;
+    return ['All', ...[...new Set(this.store.products().map(p => p.category))].sort((a, b) => rank(a) - rank(b))];
+  });
   visible = computed(() => this.store.products()
     .filter(p => (this.category() === 'All' || p.category === this.category()) &&
       p.name.toLowerCase().includes(this.store.search().toLowerCase()))

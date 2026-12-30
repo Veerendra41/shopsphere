@@ -62,7 +62,3 @@ footer small { grid-column: 1 / -1; padding-top: 1.25rem; border-top: 1px solid 
 footer { background: linear-gradient(180deg, #17479e, #0a1f44); border-top: 4px solid #d71921; color: #fff; }
 footer h4 { color: #ff8b90; }
 footer small { border-top-color: rgb(255 255 255 / .2); color: #dbe6fb; }
-/* Footer in DC colours */
-footer { background: linear-gradient(180deg, #17479e, #0a1f44); border-top: 4px solid #d71921; color: #fff; }
-footer h4 { color: #ff8b90; }
-footer small { border-top-color: rgb(255 255 255 / .2); color: #dbe6fb; }

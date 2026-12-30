@@ -131,7 +131,7 @@ app.use(express.static(site));
 app.use((req, res, next) => req.method === 'GET' && !req.path.startsWith('/api')
   ? res.sendFile('index.html', { root: site }, err => err && next()) : next());
 
-app.use((err, req, res, next) => fail(res, 400, 'Request could not be processed'));
+app.use((err, req, res, next) => console.error(req.method, req.path, err) || fail(res, 400, 'Request could not be processed'));
 
 
 export default app;

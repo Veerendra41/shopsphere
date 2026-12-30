@@ -49,6 +49,15 @@ export class Cart {
   private finish() { this.store.cart.set([]); this.store.load(); this.router.navigate(['/orders']); }
   private pay(r: any) {
     const url = `/api/orders/${r.orderId}`;
+    if (r.demo) {
+      const success = confirm('DEMO PAYMENT (no money is charged)\n\nOK = payment success\nCancel = payment failed');
+      this.http.post(`${url}/${success ? 'demo-pay' : 'cancel'}`, {}).subscribe({
+        next: () => {
+          if (success) return this.finish();
+          this.busy.set(false); this.store.load(); this.message.set('Payment failed. Your cart is still here');
+        }, error: this.failed });
+      return;
+    }
     new (window as any).Razorpay({
       key: r.keyId, order_id: r.razorpayOrderId, amount: r.amount, currency: 'INR', name: 'ShopSphere',
       handler: (result: any) => this.http.post(`${url}/verify`, result).subscribe({ next: () => this.finish(), error: this.failed }),

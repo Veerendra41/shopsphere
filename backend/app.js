@@ -79,6 +79,14 @@ app.post('/api/orders/:id/verify', auth, async (req, res) => {
   res.json(await order.save());
 });
 
+app.post('/api/orders/:id/demo-pay', auth, async (req, res) => {
+  if (process.env.PAYMENT_MODE !== 'demo') return fail(res, 404, 'Not available');
+  const order = await Order.findOneAndUpdate(
+    { _id: req.params.id, user: req.user.id, status: 'Placed', paymentMethod: 'Demo', paymentStatus: 'Pending' },
+    { paymentStatus: 'Paid (Demo)' }, { new: true });
+  return order ? res.json(order) : fail(res, 409, 'This order cannot be paid');
+});
+
 // Prices and stock come from the database, never from the browser
 app.post('/api/orders', auth, async (req, res) => {
   const { items, address } = req.body;
@@ -98,9 +106,11 @@ app.post('/api/orders', auth, async (req, res) => {
     }
     const total = taken.reduce((s, t) => s + t.price * t.qty, 0);
     const online = req.body.payment === 'online';
-    const rz = online ? await razorpayOrder(total) : null;
+    const demo = online && process.env.PAYMENT_MODE === 'demo';
+    const rz = online && !demo ? await razorpayOrder(total) : null;
     const order = await Order.create({ user: req.user.id, items: taken, total, address,
-      paymentMethod: online ? 'Online' : 'COD', razorpayOrderId: rz?.id });
+      paymentMethod: demo ? 'Demo' : online ? 'Online' : 'COD', razorpayOrderId: rz?.id });
+    if (demo) return res.status(201).json({ orderId: order.id, demo: true });
     res.status(201).json(online
       ? { orderId: order.id, razorpayOrderId: rz.id, amount: rz.amount, keyId: process.env.RAZORPAY_KEY_ID }
       : order);

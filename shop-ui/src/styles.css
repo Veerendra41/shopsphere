@@ -99,3 +99,36 @@ article h3 { overflow-wrap: anywhere; }
   .wish { top: 12px; right: 12px; }
   article button.primary, article a.primary { min-height: 44px; }
 }
+/* Screen layouts */
+main { width: 100%; max-width: 1320px; }
+/* Tablet */
+@media (min-width: 701px) and (max-width: 1239px) {
+  header { padding: .75rem 24px; }
+  .brand { margin-right: auto; }
+  header input[type=search] { order: 1; flex: 1 1 280px; }
+  header nav { order: 2; width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: .4rem; }
+  header nav a, header nav button { flex: 1 0 auto; justify-content: center; padding-inline: .6rem; font-size: .85rem; }
+  main { padding: 20px 24px 3rem; }
+  .hero { padding: 2.5rem 2rem; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Laptop and desktop */
+@media (min-width: 1240px) {
+  header { flex-wrap: nowrap; padding: .75rem max(24px, calc((100% - 1272px) / 2)); }
+  header input[type=search] { min-width: 160px; }
+  header nav { flex-wrap: nowrap; }
+  app-location { position: relative; }
+  app-location .place { position: absolute; top: calc(100% + 10px); left: 0; width: 300px; padding: 12px; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); }
+  main { padding: 24px 24px 4rem; }
+  .hero { padding: 2rem 3rem; }
+  .hero h1 { font-size: 2.5rem; }
+  header nav a, header nav button { padding-inline: .6rem; font-size: .85rem; }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .detail { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); max-width: 960px; }
+}
+@media (min-width: 1600px) {
+  main { max-width: 1520px; }
+  header { padding-inline: max(24px, calc((100% - 1472px) / 2)); }
+  .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

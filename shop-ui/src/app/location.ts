@@ -36,16 +36,19 @@ export class LocationPicker {
         const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`);
         if (!r.ok) throw new Error();
         const d = await r.json();
-        this.city.set(d.city || d.locality || '');
-        this.pin.set(d.postcode || '');
-        if (/^[1-9]\d{5}$/.test(this.pin()) && this.city()) {
-          const value = { city: this.city(), pin: this.pin() };
-          write('location', value);
-          this.saved.set(value);
-          this.message.set('Live location is on');
-        } else this.message.set('PIN not found. Enter it and Save');
+        const city = d.city || d.locality || d.principalSubdivision || '';
+        if (!city) throw new Error();
+        // The service often has no PIN. Keep the old one only for the same city
+        const pin = d.postcode || (this.saved()?.city === city ? this.saved()!.pin : '');
+        const value = { city, pin };
+        this.city.set(city);
+        this.pin.set(pin);
+        write('location', value);
+        this.saved.set(value);
+        this.message.set(pin ? 'Live location is on' : 'Live location is on. Add your PIN and Save');
       } catch { this.last = undefined; this.message.set('Could not find the city. Enter it below'); }
-    }, () => this.message.set('Location not shared. Enter city and PIN code'), { timeout: 10000 });
+    }, e => this.message.set(e.code === 1 ? 'Location is blocked. Allow it in browser settings'
+      : 'Still looking for your location…'), { timeout: 30000, enableHighAccuracy: true });
   }
   private stop() {
     if (this.watch !== undefined) navigator.geolocation.clearWatch(this.watch);

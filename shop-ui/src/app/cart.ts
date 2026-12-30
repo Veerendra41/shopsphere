@@ -48,7 +48,7 @@ export class Cart {
   }
   private fullAddress() {
     const l = read<{ city: string; pin: string } | null>('location', null);
-    return l ? `${this.address().trim()}, ${l.city} - ${l.pin}` : this.address();
+    return l ? `${this.address().trim()}, ${l.city}${l.pin ? ' - ' + l.pin : ''}` : this.address();
   }
 
   checkout(payment: 'cod' | 'online') {

@@ -70,3 +70,5 @@ header nav a, header nav button { background: transparent; border-color: rgb(255
 [role=alert] { color: #a8261f; }
 /* Font */
 body, h1, h2, h3, .brand, article h3, button, input, textarea, select { font-family: 'Poppins', system-ui, sans-serif; text-transform: none; letter-spacing: normal; }
+.place { display: grid; gap: .5rem; width: 100%; max-width: 320px; }
+header .place button { color: var(--text); background: var(--card); }

@@ -2,15 +2,17 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Auth } from './auth';
 import { Store } from './store';
+import { LocationPicker } from './location';
 
-@Component({ selector: 'app-root', imports: [RouterLink, RouterOutlet], template: `
+@Component({ selector: 'app-root', imports: [RouterLink, RouterOutlet, LocationPicker], template: `
 <header>
   <a class="brand" routerLink="/">ShopSphere</a>
   <input type="search" placeholder="Search products" aria-label="Search products" (input)="find($any($event.target).value)">
+  <app-location />
   <nav>
     @if (auth.user(); as u) {
       @if (u.role === 'admin') { <a routerLink="/admin">Admin</a> }
-      <a routerLink="/orders">My orders</a><button (click)="logout()">Log out {{ u.name }}</button>
+      <a routerLink="/orders">My orders</a><a routerLink="/rewards">Ahh Points</a><button (click)="logout()">Log out {{ u.name }}</button>
     } @else { <a routerLink="/login">Log in</a> }
     <a routerLink="/wishlist">Wishlist ({{ store.saved().length }})</a>
     <a routerLink="/cart">Cart ({{ store.count() }})</a>

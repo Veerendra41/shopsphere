@@ -7,6 +7,7 @@ import { Cart } from './cart';
 import { Wishlist } from './wishlist';
 import { Login } from './login';
 import { Orders } from './orders';
+import { Rewards } from './rewards';
 
 export const routes: Routes = [
   { path: '', component: Shop },
@@ -15,6 +16,7 @@ export const routes: Routes = [
   { path: 'wishlist', component: Wishlist },
   { path: 'login', component: Login },
   { path: 'orders', component: Orders, canActivate: [authGuard] },
+  { path: 'rewards', component: Rewards, canActivate: [authGuard] },
   { path: 'admin', component: Admin, canActivate: [adminGuard] },
   { path: '**', redirectTo: '' }
 ];

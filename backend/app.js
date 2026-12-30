@@ -5,7 +5,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { User, Product, Order } from './models.js';
+import { User, Product, Order, PointsTxn } from './models.js';
 
 const app = express();
 app.set('trust proxy', 1); // the real visitor IP behind Render, for the rate limit
@@ -15,7 +15,7 @@ app.use(helmet({
     'script-src': ["'self'", 'https://checkout.razorpay.com'],
     'script-src-attr': ["'unsafe-inline'"], // Angular loads its CSS with an onload attribute
     'frame-src': ["'self'", 'https://*.razorpay.com'],
-    'connect-src': ["'self'", 'https://*.razorpay.com'],
+    'connect-src': ["'self'", 'https://api.bigdatacloud.net', 'https://*.razorpay.com'],
     'img-src': ["'self'", 'data:', 'https:'] } } }));
 app.use(express.json({ limit: '20kb' }));
 app.use(['/api/auth/login', '/api/auth/register'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 30,
@@ -46,6 +46,14 @@ app.post('/api/auth/login', async (req, res) => {
     return fail(res, 401, 'Wrong email or password');
   res.json(session(user));
 });
+
+async function addPoints(user, order, points, reason) {
+  await User.updateOne({ _id: user }, { $inc: { points } });
+  await PointsTxn.create({ user, order, points, reason });
+}
+app.get('/api/rewards', auth, async (req, res) => res.json({
+  balance: (await User.findById(req.user.id))?.points || 0,
+  history: await PointsTxn.find({ user: req.user.id }).sort('-createdAt').limit(50) }));
 
 app.get('/api/products', async (req, res) => res.json(await Product.find()));
 app.post('/api/products', auth, admin, async (req, res) => res.status(201).json(await Product.create(req.body)));
@@ -95,6 +103,7 @@ app.post('/api/orders', auth, async (req, res) => {
     return fail(res, 400, 'Add items and a delivery address');
   const taken = [];
   const restore = () => Promise.all(taken.map(t => Product.updateOne({ _id: t.product }, { $inc: { stock: t.qty } })));
+  let used = 0;
   try {
     for (const { id, qty, size } of items) {
       const p = await Product.findOneAndUpdate({ _id: id, stock: { $gte: qty } }, { $inc: { stock: -qty } });
@@ -104,17 +113,31 @@ app.post('/api/orders', auth, async (req, res) => {
         await restore(); return fail(res, 400, 'Select a size for fashion items');
       }
     }
-    const total = taken.reduce((s, t) => s + t.price * t.qty, 0);
+    const subtotal = taken.reduce((s, t) => s + t.price * t.qty, 0);
+    // 1 point = Rs 1, up to 20% of the order
+    const want = Math.min(Math.max(parseInt(req.body.points) || 0, 0), Math.floor(subtotal * 0.2));
+    if (want) {
+      if (!await User.findOneAndUpdate({ _id: req.user.id, points: { $gte: want } }, { $inc: { points: -want } })) {
+        await restore(); return fail(res, 409, 'Not enough Ahh Points');
+      }
+      used = want;
+    }
+    const total = subtotal - used;
     const online = req.body.payment === 'online';
     const demo = online && process.env.PAYMENT_MODE === 'demo';
     const rz = online && !demo ? await razorpayOrder(total) : null;
-    const order = await Order.create({ user: req.user.id, items: taken, total, address,
+    const order = await Order.create({ user: req.user.id, items: taken, total, address, discount: used,
       paymentMethod: demo ? 'Demo' : online ? 'Online' : 'COD', razorpayOrderId: rz?.id });
+    if (used) await PointsTxn.create({ user: req.user.id, order: order.id, points: -used, reason: 'Redeemed at checkout' });
     if (demo) return res.status(201).json({ orderId: order.id, demo: true });
     res.status(201).json(online
       ? { orderId: order.id, razorpayOrderId: rz.id, amount: rz.amount, keyId: process.env.RAZORPAY_KEY_ID }
       : order);
-  } catch (e) { await restore(); throw e; }
+  } catch (e) {
+    await restore();
+    if (used) await User.updateOne({ _id: req.user.id }, { $inc: { points: used } });
+    throw e;
+  }
 });
 app.get('/api/orders/mine', auth, async (req, res) =>
   res.json(await Order.find({ user: req.user.id }).sort('-createdAt')));
@@ -126,11 +149,23 @@ const restock = order => Promise.all(order.items.map(i =>
 const setStatus = async (res, filter, status) => {
   const order = await Order.findOneAndUpdate(filter, { status }, { new: true, runValidators: true });
   if (!order) return fail(res, 409, 'This order can no longer be changed');
-  if (status === 'Cancelled') await restock(order);
+  if (status === 'Cancelled') {
+    await restock(order);
+    if (order.discount) await addPoints(order.user, order.id, order.discount, 'Refunded: order cancelled');
+  }
+  // Points are earned only after delivery, and never for unpaid online orders
+  if (status === 'Delivered' && (order.paymentMethod === 'COD' || order.paymentStatus.startsWith('Paid'))) {
+    const earned = Math.floor(order.total / 100);
+    if (earned) {
+      await addPoints(order.user, order.id, earned, 'Earned on delivered order');
+      order.pointsEarned = earned;
+      await order.save();
+    }
+  }
   res.json(order);
 };
 app.patch('/api/orders/:id', auth, admin, (req, res) =>
-  setStatus(res, { _id: req.params.id, status: { $ne: 'Cancelled' } }, req.body.status));
+  setStatus(res, { _id: req.params.id, status: { $nin: ['Cancelled', 'Delivered'] } }, req.body.status));
 app.post('/api/orders/:id/cancel', auth, (req, res) =>
   setStatus(res, { _id: req.params.id, user: req.user.id, status: 'Placed' }, 'Cancelled'));
 

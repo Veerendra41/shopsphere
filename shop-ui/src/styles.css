@@ -140,3 +140,14 @@ article p { color: var(--blue); }
 .wish { background: rgb(255 255 255 / .92); color: var(--blue); }
 .wish[aria-pressed=true] { background: #fff; color: var(--red); }
 [role=alert] { background: #fdebec; color: #8f1116; }
+/* Login animation */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+app-login .stack { margin-top: 2rem; border-top: 5px solid #d71921; animation: rise .5s ease-out both; }
+app-login .stack > * { animation: rise .4s ease-out both; }
+app-login .stack > :nth-child(2) { animation-delay: .08s; }
+app-login .stack > :nth-child(3) { animation-delay: .14s; }
+app-login .stack > :nth-child(4) { animation-delay: .2s; }
+app-login .stack > :nth-child(n+5) { animation-delay: .26s; }
+app-login input { transition: border-color .2s, box-shadow .2s; }
+app-login input:focus { border-color: #17479e; box-shadow: 0 0 0 4px rgb(23 71 158 / .18); }
+@media (prefers-reduced-motion: reduce) { app-login .stack, app-login .stack > * { animation: none; } }

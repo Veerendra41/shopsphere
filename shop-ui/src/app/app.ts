@@ -21,7 +21,14 @@ import { LocationPicker } from './location';
 <main>
   @if (store.message()) { <p role="alert">{{ store.message() }}</p> }
   <router-outlet />
-</main>` })
+</main>
+<footer>
+  <div><h4>SHOP</h4><a routerLink="/">All products</a><a routerLink="/wishlist">Wishlist</a><a routerLink="/cart">Cart</a></div>
+  <div><h4>MY ACCOUNT</h4><a routerLink="/orders">My orders</a><a routerLink="/rewards">Rewards</a><a routerLink="/login">Log in</a></div>
+  <div><h4>HELP</h4><span>Cash on delivery available</span><span>Online payments are demo only</span><span>Cancel before shipping</span></div>
+  <div><h4>ADDRESS</h4><span>ShopSphere</span><span>Vijayawada, Andhra Pradesh</span><span>India</span></div>
+  <small>© 2026 ShopSphere. A portfolio project.</small>
+</footer>` })
 export class App {
   auth = inject(Auth);
   store = inject(Store);

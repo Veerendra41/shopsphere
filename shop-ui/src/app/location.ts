@@ -19,23 +19,43 @@ export class LocationPicker {
   pin = signal(this.saved()?.pin || '');
   message = signal('');
 
+  private watch?: number;
+  private last?: GeolocationCoordinates;
+  constructor() { if (read('live', false)) this.detect(); }
+
   detect() {
     if (!navigator.geolocation) return this.message.set('Not supported. Enter city and PIN code');
     this.message.set('Finding your location…');
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    this.stop();
+    write('live', true);
+    this.watch = navigator.geolocation.watchPosition(async ({ coords }) => {
+      // Look up the city again only after moving about 300 m
+      if (this.last && Math.hypot(coords.latitude - this.last.latitude, coords.longitude - this.last.longitude) < 0.003) return;
+      this.last = coords;
       try {
         const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`);
         if (!r.ok) throw new Error();
         const d = await r.json();
         this.city.set(d.city || d.locality || '');
         this.pin.set(d.postcode || '');
-        this.message.set('Check the details, then Save');
-      } catch { this.message.set('Could not find the city. Enter it below'); }
+        if (/^[1-9]\d{5}$/.test(this.pin()) && this.city()) {
+          const value = { city: this.city(), pin: this.pin() };
+          write('location', value);
+          this.saved.set(value);
+          this.message.set('Live location is on');
+        } else this.message.set('PIN not found. Enter it and Save');
+      } catch { this.last = undefined; this.message.set('Could not find the city. Enter it below'); }
     }, () => this.message.set('Location not shared. Enter city and PIN code'), { timeout: 10000 });
+  }
+  private stop() {
+    if (this.watch !== undefined) navigator.geolocation.clearWatch(this.watch);
+    this.watch = this.last = undefined;
   }
   save() {
     if (!this.city().trim() || !/^[1-9]\d{5}$/.test(this.pin())) return this.message.set('Enter a city and a 6-digit PIN code');
     const value = { city: this.city().trim(), pin: this.pin() };
+    this.stop();
+    write('live', false);
     write('location', value);
     this.saved.set(value);
     this.open.set(false);

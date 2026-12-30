@@ -36,6 +36,7 @@ import { Store } from './store';
     @for (o of orders(); track o._id) {
       <div class="row">
         <span>{{ o.user?.name }}, ₹{{ o.total }}, {{ o.address }} | {{ o.paymentMethod }}: {{ o.paymentStatus }} | @for (i of o.items; track $index) { {{ i.name }} {{ i.size }} x{{ i.qty }}; }</span>
+        @if (o.status === 'Shipped') { <button (click)="share(o._id)">{{ tracking() === o._id ? 'Stop sharing' : 'Share live location' }}</button> }
         <select [ngModel]="o.status" (ngModelChange)="setStatus(o._id, $event)" aria-label="Order status">
           @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
         </select>
@@ -53,6 +54,27 @@ export class Admin implements OnInit {
   form: any = {};
 
   ngOnInit() { this.load(); }
+  tracking = signal('');
+  private watch?: number;
+  private sent = 0;
+  share(id: string) {
+    const same = this.tracking() === id;
+    this.ngOnDestroy();
+    if (same) return;
+    this.tracking.set(id);
+    this.sent = 0;
+    this.watch = navigator.geolocation.watchPosition(({ coords }) => {
+      if (Date.now() - this.sent < 10000) return;
+      this.sent = Date.now();
+      this.http.post(`/api/orders/${id}/location`, { lat: coords.latitude, lng: coords.longitude })
+        .subscribe({ error: e => { this.error(e); this.ngOnDestroy(); } });
+    }, () => { this.message.set('Location not shared'); this.ngOnDestroy(); }, { enableHighAccuracy: true });
+  }
+  ngOnDestroy() {
+    if (this.watch !== undefined) navigator.geolocation.clearWatch(this.watch);
+    this.watch = undefined;
+    this.tracking.set('');
+  }
   private options() { return {}; }
   private error = (e: any) => this.message.set(e.error?.message || 'Cannot reach the server');
   private done = () => { this.message.set(''); this.reset(); this.load(); this.store.load(); };

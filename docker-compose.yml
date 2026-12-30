@@ -12,6 +12,12 @@ services:
       MONGO_URI: mongodb://mongo:27017/shopsphere
       JWT_SECRET: ${JWT_SECRET}
       PAYMENT_MODE: demo
+      APP_URL: ${APP_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      MAIL_FROM: ${MAIL_FROM}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
     depends_on: [mongo]

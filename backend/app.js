@@ -2,6 +2,8 @@ import { Review } from './models.js';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { sendMail } from './mail.js';
+import { randomBytes, createHash } from 'node:crypto';
 import express from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
@@ -15,11 +17,11 @@ app.use(helmet({
   contentSecurityPolicy: { directives: {
     'script-src': ["'self'", 'https://checkout.razorpay.com'],
     'script-src-attr': ["'unsafe-inline'"], // Angular loads its CSS with an onload attribute
-    'frame-src': ["'self'", 'https://*.razorpay.com'],
+    'frame-src': ["'self'", 'https://www.openstreetmap.org', 'https://*.razorpay.com'],
     'connect-src': ["'self'", 'https://api.bigdatacloud.net', 'https://*.razorpay.com'],
     'img-src': ["'self'", 'data:', 'https:'] } } }));
 app.use(express.json({ limit: '20kb' }));
-app.use(['/api/auth/login', '/api/auth/register'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 30,
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth/forgot', '/api/auth/reset'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 30,
   message: { message: 'Too many attempts. Try again in 15 minutes' } }));
 const fail = (res, code, message) => res.status(code).json({ message });
 const session = u => ({ name: u.name, role: u.role,
@@ -47,6 +49,30 @@ app.post('/api/auth/login', async (req, res) => {
     return fail(res, 401, 'Wrong email or password');
   res.json(session(user));
 });
+
+const hash = t => createHash('sha256').update(String(t)).digest('hex');
+app.post('/api/auth/forgot', async (req, res) => {
+  const token = randomBytes(32).toString('hex');
+  const user = await User.findOneAndUpdate({ email: String(req.body.email || '').toLowerCase() },
+    { resetHash: hash(token), resetExpires: new Date(Date.now() + 30 * 60 * 1000) });
+  // APP_URL comes from config, so a forged Host header cannot change the link
+  if (user) sendMail(user.email, 'Reset your ShopSphere password',
+    `Open this link within 30 minutes:\n${process.env.APP_URL || 'http://localhost:4200'}/reset/${token}`);
+  res.json({ message: 'If that email is registered, a reset link has been sent' });
+});
+app.post('/api/auth/reset', async (req, res) => {
+  const password = String(req.body.password || '');
+  if (password.length < 8) return fail(res, 400, 'Use 8 or more characters');
+  const user = await User.findOneAndUpdate({ resetHash: hash(req.body.token), resetExpires: { $gt: new Date() } },
+    { password: await bcrypt.hash(password, 10), $unset: { resetHash: 1, resetExpires: 1 } });
+  return user ? res.json({ message: 'Password changed. You can log in now' }) : fail(res, 400, 'This link has expired');
+});
+async function alertCustomer(order, text) {
+  try {
+    const u = await User.findById(order.user);
+    sendMail(u?.email, `ShopSphere order ${order.id}`, `Hi ${u?.name},\n\n${text}\nTotal: Rs ${order.total}`);
+  } catch (e) { console.error('Alert failed', e.message); }
+}
 
 async function addPoints(user, order, points, reason) {
   await User.updateOne({ _id: user }, { $inc: { points } });
@@ -101,7 +127,9 @@ app.post('/api/orders/:id/verify', auth, async (req, res) => {
     return fail(res, 400, 'Payment could not be verified');
   order.paymentStatus = 'Paid';
   order.razorpayPaymentId = req.body.razorpay_payment_id;
-  res.json(await order.save());
+  await order.save();
+  alertCustomer(order, 'Your payment was received.');
+  res.json(order);
 });
 
 app.post('/api/orders/:id/demo-pay', auth, async (req, res) => {
@@ -109,6 +137,7 @@ app.post('/api/orders/:id/demo-pay', auth, async (req, res) => {
   const order = await Order.findOneAndUpdate(
     { _id: req.params.id, user: req.user.id, status: 'Placed', paymentMethod: 'Demo', paymentStatus: 'Pending' },
     { paymentStatus: 'Paid (Demo)' }, { new: true });
+  if (order) alertCustomer(order, 'Your demo payment was recorded.');
   return order ? res.json(order) : fail(res, 409, 'This order cannot be paid');
 });
 
@@ -125,8 +154,10 @@ app.post('/api/orders', auth, async (req, res) => {
     for (const { id, qty, size } of items) {
       const p = await Product.findOneAndUpdate({ _id: id, stock: { $gte: qty } }, { $inc: { stock: -qty } });
       if (!p) { await restore(); return fail(res, 409, 'An item is out of stock'); }
+      const sizes = p.category.trim().toLowerCase() !== 'fashion' ? null
+        : /sneaker|shoe/i.test(p.name) ? ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10'] : ['S', 'M', 'L', 'XL', 'XXL'];
       taken.push({ product: p._id, name: p.name, price: p.price, qty, size });
-      if (p.category.trim().toLowerCase() === 'fashion' && !size) {
+      if (p.category.trim().toLowerCase() === 'fashion' && !sizes.includes(size)) {
         await restore(); return fail(res, 400, 'Select a size for fashion items');
       }
     }
@@ -146,6 +177,7 @@ app.post('/api/orders', auth, async (req, res) => {
     const order = await Order.create({ user: req.user.id, items: taken, total, address, discount: used,
       paymentMethod: demo ? 'Demo' : online ? 'Online' : 'COD', razorpayOrderId: rz?.id });
     if (used) await PointsTxn.create({ user: req.user.id, order: order.id, points: -used, reason: 'Redeemed at checkout' });
+    alertCustomer(order, online ? 'Your order is created. Payment is pending.' : 'Your order is placed.');
     if (demo) return res.status(201).json({ orderId: order.id, demo: true });
     res.status(201).json(online
       ? { orderId: order.id, razorpayOrderId: rz.id, amount: rz.amount, keyId: process.env.RAZORPAY_KEY_ID }
@@ -179,14 +211,28 @@ const setStatus = async (res, filter, status) => {
       await order.save();
     }
   }
+  alertCustomer(order, `Your order status is now: ${status}.`);
   res.json(order);
 };
-app.patch('/api/orders/:id', auth, admin, (req, res) =>
-  setStatus(res, { _id: req.params.id, status: { $nin: ['Cancelled', 'Delivered'] } }, req.body.status));
+app.patch('/api/orders/:id', auth, admin, (req, res) => {
+  const status = String(req.body.status);
+  // Status only moves forward
+  const from = { Shipped: ['Placed'], Delivered: ['Placed', 'Shipped'], Cancelled: ['Placed', 'Shipped'] }[status];
+  if (!from) return fail(res, 409, 'This order can no longer be changed');
+  const paid = status === 'Cancelled' ? {} : { $or: [{ paymentMethod: 'COD' }, { paymentStatus: /^Paid/ }] };
+  return setStatus(res, { _id: req.params.id, status: { $in: from }, ...paid }, status);
+});
+app.post('/api/orders/:id/location', auth, admin, async (req, res) => {
+  const { lat, lng } = req.body;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+    return fail(res, 400, 'Invalid location');
+  const order = await Order.findOneAndUpdate({ _id: req.params.id, status: 'Shipped' },
+    { courier: { lat, lng, at: new Date() } });
+  return order ? res.status(204).end() : fail(res, 409, 'Only shipped orders can be tracked');
+});
 app.post('/api/orders/:id/cancel', auth, (req, res) =>
   setStatus(res, { _id: req.params.id, user: req.user.id, status: 'Placed' }, 'Cancelled'));
 
-app.use(express.static(import.meta.dirname + '/../shop-ui/dist/shop-ui/browser'));
 // Angular site, with index.html for page URLs such as /cart
 const site = import.meta.dirname + '/../shop-ui/dist/shop-ui/browser';
 app.use(express.static(site));

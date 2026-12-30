@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from './auth';
 import { Store } from './store';
 import { errorText } from './storage';
 
-@Component({ selector: 'app-login', imports: [FormsModule], template: `
+@Component({ selector: 'app-login', imports: [FormsModule, RouterLink], template: `
 <div class="stack">
   <h1>{{ registering ? 'Create account' : 'Log in' }}</h1>
   @if (message()) { <p role="alert">{{ message() }}</p> }
@@ -15,6 +15,7 @@ import { errorText } from './storage';
   <input type="password" [(ngModel)]="form.password" placeholder="Password (8+ characters)" aria-label="Password" (keyup.enter)="submit()">
   <button class="primary" (click)="submit()">{{ registering ? 'Create account' : 'Log in' }}</button>
   <button (click)="registering = !registering">{{ registering ? 'I already have an account' : 'Create a new account' }}</button>
+  <a routerLink="/forgot">Forgot password?</a>
 </div>` })
 export class Login {
   private http = inject(HttpClient);

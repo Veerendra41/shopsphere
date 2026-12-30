@@ -6,7 +6,9 @@ export const User = model('User', new Schema({
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true },
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
-  points: { type: Number, default: 0, min: 0 }
+  points: { type: Number, default: 0, min: 0 },
+  resetHash: String,
+  resetExpires: Date
 }));
 
 export const Product = model('Product', new Schema({
@@ -31,6 +33,7 @@ export const Order = model('Order', new Schema({
   discount: { type: Number, default: 0 },
   pointsEarned: { type: Number, default: 0 },
   razorpayPaymentId: String,
+  courier: { lat: Number, lng: Number, at: Date },
   status: { type: String, enum: ['Placed', 'Shipped', 'Delivered', 'Cancelled'], default: 'Placed' }
 }, { timestamps: true }));
 

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard } from './auth';
 import { Admin } from './admin';
+import { Forgot } from './forgot';
 import { Shop } from './shop';
 import { Details } from './details';
 import { Cart } from './cart';
@@ -15,6 +16,8 @@ export const routes: Routes = [
   { path: 'cart', component: Cart },
   { path: 'wishlist', component: Wishlist },
   { path: 'login', component: Login },
+  { path: 'forgot', component: Forgot },
+  { path: 'reset/:token', component: Forgot },
   { path: 'orders', component: Orders, canActivate: [authGuard] },
   { path: 'rewards', component: Rewards, canActivate: [authGuard] },
   { path: 'admin', component: Admin, canActivate: [adminGuard] },

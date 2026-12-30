@@ -4,34 +4,34 @@
 
 E-commerce app built with MongoDB, Express, Angular and Node.js.
 
+**Live demo:** https://shopsphere-9s7z.onrender.com
+(demo payments only; first load can take about a minute)
+
 ## Features
 - JWT login with customer and admin roles
 - Search, category filter, price sort, sizes, cart, wishlist
-- Demo payment (mock) and cash on delivery; Razorpay integration code included
-- Order history, cancel with stock restore
-- Admin: manage products and order status
-- Helmet, rate limiting, API tests, Docker, CI
+- Mock payment flow and cash on delivery; Razorpay integration code included
+- Order history, cancellation with stock restore
+- Admin dashboard: products and order status
+- Helmet, rate limiting, API tests, Docker, GitHub Actions CI
 
-## Architecture
-    Angular -> Express REST API -> MongoDB
-                     |
-                  Razorpay
+## Screenshots
+![Homepage](screenshots/home.png)
+![Product page](screenshots/product.png)
+![Admin dashboard](screenshots/admin.png)
 
 ## Run locally
-Create `.env` with `JWT_SECRET`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+Create `.env` with `JWT_SECRET=<long random text>`, then:
 
     sudo docker-compose up -d
     sudo docker-compose exec api node seed.js   # first time only; replaces products
     cd shop-ui && npm install
     npx ng serve --proxy-config proxy.conf.json
 
+Open http://localhost:4200
+
 ## Tests
     sudo docker-compose exec -e MONGO_URI=mongodb://mongo:27017/shopsphere_test api npm test
 
 ## Known limitations
-No payment webhooks or automatic refunds yet.
-
-## Screenshots
-![Homepage](screenshots/home.png)
-![Product page](screenshots/product.png)
-![Admin dashboard](screenshots/admin.png)
+No real payments, webhooks or refunds.

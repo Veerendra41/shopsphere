@@ -8,7 +8,15 @@ import jwt from 'jsonwebtoken';
 import { User, Product, Order } from './models.js';
 
 const app = express();
-app.use(helmet());
+app.set('trust proxy', 1); // the real visitor IP behind Render, for the rate limit
+app.use(helmet({
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' }, // bank payment popups
+  contentSecurityPolicy: { directives: {
+    'script-src': ["'self'", 'https://checkout.razorpay.com'],
+    'script-src-attr': ["'unsafe-inline'"], // Angular loads its CSS with an onload attribute
+    'frame-src': ["'self'", 'https://*.razorpay.com'],
+    'connect-src': ["'self'", 'https://*.razorpay.com'],
+    'img-src': ["'self'", 'data:', 'https:'] } } }));
 app.use(express.json({ limit: '20kb' }));
 app.use(['/api/auth/login', '/api/auth/register'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 30,
   message: { message: 'Too many attempts. Try again in 15 minutes' } }));
@@ -117,6 +125,12 @@ app.post('/api/orders/:id/cancel', auth, (req, res) =>
   setStatus(res, { _id: req.params.id, user: req.user.id, status: 'Placed' }, 'Cancelled'));
 
 app.use(express.static(import.meta.dirname + '/../shop-ui/dist/shop-ui/browser'));
+// Angular site, with index.html for page URLs such as /cart
+const site = import.meta.dirname + '/../shop-ui/dist/shop-ui/browser';
+app.use(express.static(site));
+app.use((req, res, next) => req.method === 'GET' && !req.path.startsWith('/api')
+  ? res.sendFile('index.html', { root: site }, err => err && next()) : next());
+
 app.use((err, req, res, next) => fail(res, 400, 'Request could not be processed'));
 
 

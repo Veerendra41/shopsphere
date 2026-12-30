@@ -8,6 +8,10 @@ E-commerce app built with MongoDB, Express, Angular and Node.js.
 (demo payments only; first load can take about a minute)
 
 ## Features
+- ★ Star Points rewards: earn on delivery, redeem at checkout
+- Ratings and reviews from verified buyers
+- Delivery location: browser geolocation or manual city and PIN
+- Responsive layouts for mobile, tablet and desktop
 - JWT login with customer and admin roles
 - Search, category filter, price sort, sizes, cart, wishlist
 - Mock payment flow and cash on delivery; Razorpay integration code included

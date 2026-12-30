@@ -6,3 +6,11 @@ dist/
 *.bak*
 /shopsphere/
 /frontend/
+kali
+kali.pub
+shop-sphere/
+*.sh
+kali
+kali.pub
+shop-sphere/
+*.sh

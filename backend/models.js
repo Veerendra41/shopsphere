@@ -15,7 +15,9 @@ export const Product = model('Product', new Schema({
   price: { type: Number, required: true, min: 0 },
   stock: { type: Number, default: 0, min: 0 },
   image: String,
-  description: String
+  description: String,
+  rating: { type: Number, default: 0 },
+  reviews: { type: Number, default: 0 }
 }));
 
 export const Order = model('Order', new Schema({
@@ -38,3 +40,13 @@ export const PointsTxn = model('PointsTxn', new Schema({
   points: Number,
   reason: String
 }, { timestamps: true }));
+
+const review = new Schema({
+  product: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
+  user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  name: String,
+  rating: { type: Number, required: true, min: 1, max: 5 },
+  comment: { type: String, maxlength: 500 }
+}, { timestamps: true });
+review.index({ product: 1, user: 1 }, { unique: true });
+export const Review = model('Review', review);

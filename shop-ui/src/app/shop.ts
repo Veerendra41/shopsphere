@@ -16,6 +16,7 @@ import { Store } from './store';
     <article>
       <a [routerLink]="['/product', p._id]"><img [src]="p.image" [alt]="p.name"></a>
       <h3>{{ p.name }}</h3>
+      @if (p.reviews) { <small>★ {{ p.rating }} ({{ p.reviews }})</small> }
       <p>{{ p.price | currency:'INR':'symbol':'1.0-0' }}</p>
       @if (store.sizes(p).length) { <a class="primary" [routerLink]="['/product', p._id]">Add to cart</a> }
       @else { <button class="primary" [disabled]="!p.stock" (click)="store.change(p, 1)">Add to cart</button> }

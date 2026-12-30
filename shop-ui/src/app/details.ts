@@ -2,8 +2,9 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Store } from './store';
+import { Reviews } from './reviews';
 
-@Component({ selector: 'app-details', imports: [CurrencyPipe, RouterLink], template: `
+@Component({ selector: 'app-details', imports: [CurrencyPipe, RouterLink, Reviews], template: `
 @if (product(); as p) {
   <section class="detail">
     <img [src]="p.image" [alt]="p.name">
@@ -21,6 +22,7 @@ import { Store } from './store';
       <a routerLink="/">Back to products</a>
     </div>
   </section>
+  <app-reviews [productId]="p._id" />
 } @else { <p>Product not available.</p> }` })
 export class Details {
   store = inject(Store);

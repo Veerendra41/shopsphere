@@ -2,7 +2,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { errorText, read, write } from './storage';
 
-export interface Product { _id: string; name: string; category: string; price: number; stock: number; image: string; description: string; }
+export interface Product { _id: string; name: string; category: string; price: number; stock: number; image: string; description: string; rating?: number; reviews?: number; }
 export interface Line { product: Product; qty: number; size: string; }
 
 @Injectable({ providedIn: 'root' })

@@ -1,3 +1,4 @@
+import { Review } from './models.js';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -54,6 +55,22 @@ async function addPoints(user, order, points, reason) {
 app.get('/api/rewards', auth, async (req, res) => res.json({
   balance: (await User.findById(req.user.id))?.points || 0,
   history: await PointsTxn.find({ user: req.user.id }).sort('-createdAt').limit(50) }));
+
+app.get('/api/products/:id/reviews', async (req, res) =>
+  res.json(await Review.find({ product: req.params.id }).select('name rating comment createdAt').sort('-createdAt').limit(50)));
+app.post('/api/products/:id/reviews', auth, async (req, res) => {
+  const rating = Number(req.body.rating), product = req.params.id;
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return fail(res, 400, 'Choose 1 to 5 stars');
+  if (!await Order.exists({ user: req.user.id, status: 'Delivered', 'items.product': product }))
+    return fail(res, 403, 'You can review this after it is delivered to you');
+  const user = await User.findById(req.user.id);
+  await Review.updateOne({ product, user: user._id },
+    { name: user.name, rating, comment: String(req.body.comment || '').trim().slice(0, 500) }, { upsert: true });
+  const [s] = await Review.aggregate([{ $match: { product: new mongoose.Types.ObjectId(product) } },
+    { $group: { _id: null, avg: { $avg: '$rating' }, n: { $sum: 1 } } }]);
+  await Product.updateOne({ _id: product }, { rating: Math.round(s.avg * 10) / 10, reviews: s.n });
+  res.status(201).json({ message: 'Review saved' });
+});
 
 app.get('/api/products', async (req, res) => res.json(await Product.find()));
 app.post('/api/products', auth, admin, async (req, res) => res.status(201).json(await Product.create(req.body)));

@@ -7,7 +7,7 @@ E-commerce app built with MongoDB, Express, Angular and Node.js.
 ## Features
 - JWT login with customer and admin roles
 - Search, category filter, price sort, sizes, cart, wishlist
-- Razorpay (test mode) with server-side signature check, and cash on delivery
+- Demo payment (mock) and cash on delivery; Razorpay integration code included
 - Order history, cancel with stock restore
 - Admin: manage products and order status
 - Helmet, rate limiting, API tests, Docker, CI

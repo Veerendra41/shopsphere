@@ -22,7 +22,7 @@ import { errorText, read } from './storage';
   <div class="stack">
     @if (auth.user()) {
       @if (maxPoints()) {
-        <label><input type="checkbox" (change)="redeem.set($any($event.target).checked)"> Use {{ maxPoints() }} Ahh Points (save ₹{{ maxPoints() }})</label>
+        <label><input type="checkbox" (change)="redeem.set($any($event.target).checked)"> Use {{ maxPoints() }} ★ Star Points (save ₹{{ maxPoints() }})</label>
         @if (redeem()) { <strong>To pay ₹{{ store.total() - maxPoints() }}</strong> }
       }
       <textarea placeholder="Delivery address" aria-label="Delivery address" (input)="address.set($any($event.target).value)"></textarea>

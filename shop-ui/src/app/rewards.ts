@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { errorText } from './storage';
 
 @Component({ selector: 'app-rewards', imports: [DatePipe], template: `
-<h1>Ahh Points</h1>
+<h1>★ Star Points</h1>
 @if (message()) { <p role="alert">{{ message() }}</p> }
 <h2>Balance: {{ balance() }}</h2>
 <p>Earn 1 point per ₹100 after delivery. 1 point = ₹1, up to 20% of an order.</p>

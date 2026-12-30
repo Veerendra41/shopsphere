@@ -135,7 +135,7 @@ app.post('/api/orders', auth, async (req, res) => {
     const want = Math.min(Math.max(parseInt(req.body.points) || 0, 0), Math.floor(subtotal * 0.2));
     if (want) {
       if (!await User.findOneAndUpdate({ _id: req.user.id, points: { $gte: want } }, { $inc: { points: -want } })) {
-        await restore(); return fail(res, 409, 'Not enough Ahh Points');
+        await restore(); return fail(res, 409, 'Not enough ★ Star Points');
       }
       used = want;
     }

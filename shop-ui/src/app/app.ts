@@ -12,7 +12,7 @@ import { LocationPicker } from './location';
   <nav>
     @if (auth.user(); as u) {
       @if (u.role === 'admin') { <a routerLink="/admin">Admin</a> }
-      <a routerLink="/orders">My orders</a><a routerLink="/rewards">Ahh Points</a><button (click)="logout()">Log out {{ u.name }}</button>
+      <a routerLink="/orders">My orders</a><a routerLink="/rewards">★ Star Points</a><button (click)="logout()">Log out {{ u.name }}</button>
     } @else { <a routerLink="/login">Log in</a> }
     <a routerLink="/wishlist">Wishlist ({{ store.saved().length }})</a>
     <a routerLink="/cart">Cart ({{ store.count() }})</a>

@@ -159,3 +159,10 @@ app-login input:focus { border-color: #17479e; box-shadow: 0 0 0 4px rgb(23 71 1
 .toast { position: fixed; left: 50%; bottom: 1.25rem; z-index: 30; width: max-content; max-width: 90vw; padding: .7rem 1.2rem; border-radius: 999px; background: #0a1f44; color: #fff; transform: translate(-50%, 200%); opacity: 0; pointer-events: none; transition: .25s; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+/* Login box blue glow */
+@keyframes glow {
+  from { box-shadow: 0 0 12px rgb(30 110 255 / .35), 0 0 30px rgb(30 110 255 / .2); }
+  to { box-shadow: 0 0 22px rgb(30 110 255 / .6), 0 0 55px rgb(30 110 255 / .35); }
+}
+app-login .stack { border: 1px solid #3b82f6; border-top: 5px solid #d71921; animation: rise .5s ease-out both, glow 2.2s .5s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { app-login .stack { animation: none; box-shadow: 0 0 22px rgb(30 110 255 / .45); } }

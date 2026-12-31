@@ -11,6 +11,11 @@ import { Store } from './store';
 <select class="sort" (change)="sort.set($any($event.target).value)" aria-label="Sort products">
   <option value="">Sort: Featured</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option>
 </select>
+@if (store.loading()) {
+  <div class="grid" aria-busy="true" aria-label="Loading products">
+    @for (n of [1, 2, 3, 4, 5, 6, 7, 8]; track n) { <div class="skeleton"></div> }
+  </div>
+}
 <div class="grid">
   @for (p of visible(); track p._id) {
     <article>
@@ -23,7 +28,7 @@ import { Store } from './store';
       @if (store.sizes(p).length) { <a class="primary" [routerLink]="['/product', p._id]">Add to cart</a> }
       @else { <button class="primary" [disabled]="!p.stock" (click)="store.change(p, 1)">{{ p.stock ? 'Add to cart' : 'Out of stock' }}</button> }
     </article>
-  } @empty { <p>No products found.</p> }
+  } @empty { @if (!store.loading()) { <p>No products found.</p> } }
 </div>` })
 export class Shop {
   store = inject(Store);

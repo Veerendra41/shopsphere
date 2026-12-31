@@ -1,3 +1,4 @@
+import compression from 'compression';
 import { Review } from './models.js';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -20,6 +21,7 @@ app.use(helmet({
     'frame-src': ["'self'", 'https://www.openstreetmap.org', 'https://*.razorpay.com'],
     'connect-src': ["'self'", 'https://api.bigdatacloud.net', 'https://*.razorpay.com'],
     'img-src': ["'self'", 'data:', 'https:'] } } }));
+app.use(compression());
 app.use(express.json({ limit: '20kb' }));
 app.use(['/api/auth/login', '/api/auth/register', '/api/auth/forgot', '/api/auth/reset'], rateLimit({ windowMs: 15 * 60 * 1000, limit: 30,
   message: { message: 'Too many attempts. Try again in 15 minutes' } }));
@@ -248,7 +250,9 @@ app.post('/api/orders/:id/cancel', auth, (req, res) =>
 
 // Angular site, with index.html for page URLs such as /cart
 const site = import.meta.dirname + '/../shop-ui/dist/shop-ui/browser';
-app.use(express.static(site));
+app.use(express.static(site, { setHeaders: (res, file) => {
+  if (/-[A-Z0-9]{8}\.(js|css)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+} }));
 app.use((req, res, next) => req.method === 'GET' && !req.path.startsWith('/api')
   ? res.sendFile('index.html', { root: site }, err => err && next()) : next());
 

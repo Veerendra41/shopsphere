@@ -22,6 +22,7 @@ import { LocationPicker } from './location';
   @if (store.message()) { <p role="alert">{{ store.message() }}</p> }
   <router-outlet />
 </main>
+<div class="toast" role="status" [class.show]="store.toast()">{{ store.toast() }}</div>
 <footer>
   <div><h4>SHOP</h4><a routerLink="/">All products</a><a routerLink="/wishlist">Wishlist</a><a routerLink="/cart">Cart</a></div>
   <div><h4>MY ACCOUNT</h4><a routerLink="/orders">My orders</a><a routerLink="/rewards">Rewards</a><a routerLink="/login">Log in</a></div>

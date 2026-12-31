@@ -166,3 +166,4 @@ app-login input:focus { border-color: #17479e; box-shadow: 0 0 0 4px rgb(23 71 1
 }
 app-login .stack { border: 1px solid #3b82f6; border-top: 5px solid #d71921; animation: rise .5s ease-out both, glow 2.2s .5s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { app-login .stack { animation: none; box-shadow: 0 0 22px rgb(30 110 255 / .45); } }
+app-login .stack { border: 1px solid #3b82f6; }

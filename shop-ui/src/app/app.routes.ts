@@ -17,7 +17,6 @@ export const routes: Routes = [
   { path: 'wishlist', component: Wishlist },
   { path: 'login', component: Login },
   { path: 'forgot', component: Forgot },
-  { path: 'reset/:token', component: Forgot },
   { path: 'orders', component: Orders, canActivate: [authGuard] },
   { path: 'rewards', component: Rewards, canActivate: [authGuard] },
   { path: 'admin', component: Admin, canActivate: [adminGuard] },

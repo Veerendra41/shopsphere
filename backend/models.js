@@ -8,7 +8,8 @@ export const User = model('User', new Schema({
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
   points: { type: Number, default: 0, min: 0 },
   resetHash: String,
-  resetExpires: Date
+  resetExpires: Date,
+  resetAttempts: Number
 }));
 
 export const Product = model('Product', new Schema({

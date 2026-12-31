@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import compression from 'compression';
 import { Review } from './models.js';
 import helmet from 'helmet';
@@ -53,21 +54,29 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 const hash = t => createHash('sha256').update(String(t)).digest('hex');
+// A 6-digit code is easy to guess, so it is keyed, short lived and limited to 5 tries
+const otpHash = (email, otp) => createHmac('sha256', process.env.JWT_SECRET).update(`${email}|${otp}`).digest('hex');
 app.post('/api/auth/forgot', async (req, res) => {
-  const token = randomBytes(32).toString('hex');
-  const user = await User.findOneAndUpdate({ email: String(req.body.email || '').toLowerCase() },
-    { resetHash: hash(token), resetExpires: new Date(Date.now() + 30 * 60 * 1000) });
-  // APP_URL comes from config, so a forged Host header cannot change the link
-  if (user) sendMail(user.email, 'Reset your ShopSphere password',
-    `Open this link within 30 minutes:\n${process.env.APP_URL || 'http://localhost:4200'}/reset/${token}`);
-  res.json({ message: 'If that email is registered, a reset link has been sent' });
+  const email = String(req.body.email || '').toLowerCase();
+  const otp = String(randomInt(100000, 1000000));
+  // No new code within a minute of the last one
+  const user = await User.findOneAndUpdate(
+    { email, $or: [{ resetExpires: null }, { resetExpires: { $lt: new Date(Date.now() + 9 * 60 * 1000) } }] },
+    { resetHash: otpHash(email, otp), resetExpires: new Date(Date.now() + 10 * 60 * 1000), resetAttempts: 0 });
+  if (user) sendMail(user.email, 'Your ShopSphere password code',
+    `Your OTP is ${otp}. It works for 10 minutes. Do not share it with anyone.`);
+  res.json({ message: 'If that email is registered, an OTP has been sent' });
 });
 app.post('/api/auth/reset', async (req, res) => {
-  const password = String(req.body.password || '');
+  const email = String(req.body.email || '').toLowerCase(), password = String(req.body.password || '');
   if (password.length < 8) return fail(res, 400, 'Use 8 or more characters');
-  const user = await User.findOneAndUpdate({ resetHash: hash(req.body.token), resetExpires: { $gt: new Date() } },
-    { password: await bcrypt.hash(password, 10), $unset: { resetHash: 1, resetExpires: 1 } });
-  return user ? res.json({ message: 'Password changed. You can log in now' }) : fail(res, 400, 'This link has expired');
+  const user = await User.findOneAndUpdate(
+    { email, resetExpires: { $gt: new Date() }, resetAttempts: { $lt: 5 } }, { $inc: { resetAttempts: 1 } });
+  if (!user || user.resetHash !== otpHash(email, String(req.body.otp || '')))
+    return fail(res, 400, 'Wrong or expired OTP');
+  await User.updateOne({ _id: user._id },
+    { password: await bcrypt.hash(password, 10), $unset: { resetHash: 1, resetExpires: 1, resetAttempts: 1 } });
+  res.json({ message: 'Password changed. You can log in now' });
 });
 async function alertCustomer(order, text) {
   try {

@@ -4,11 +4,14 @@ import { FormsModule } from '@angular/forms';
 
 import { Store } from './store';
 
+import { Insights } from './insights';
+
 @Component({
   selector: 'app-admin',
-  imports: [FormsModule],
+  imports: [FormsModule, Insights],
   template: `
     <h1>Admin dashboard</h1>
+    <app-insights />
     @if (message()) { <p role="alert">{{ message() }}</p> }
     <p>{{ products().length }} products, {{ orders().length }} orders</p>
 

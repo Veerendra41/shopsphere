@@ -98,6 +98,19 @@ app.post('/api/products/:id/reviews', auth, async (req, res) => {
   res.status(201).json({ message: 'Review saved' });
 });
 
+app.get('/api/admin/insights', auth, admin, async (req, res) => {
+  const [users, orders] = await Promise.all([
+    User.find({ role: 'customer' }).select('name email points').lean(), // never send password hashes
+    Order.find().select('user total status').lean()]);
+  res.json({
+    revenue: orders.filter(o => o.status === 'Delivered').reduce((n, o) => n + o.total, 0),
+    pending: orders.filter(o => o.status === 'Placed' || o.status === 'Shipped').length,
+    customers: users.map(u => {
+      const own = orders.filter(o => String(o.user) === String(u._id) && o.status !== 'Cancelled');
+      return { ...u, orders: own.length, spent: own.reduce((n, o) => n + o.total, 0) };
+    }) });
+});
+
 app.get('/api/products', async (req, res) => res.json(await Product.find()));
 app.post('/api/products', auth, admin, async (req, res) => res.status(201).json(await Product.create(req.body)));
 app.put('/api/products/:id', auth, admin, async (req, res) =>

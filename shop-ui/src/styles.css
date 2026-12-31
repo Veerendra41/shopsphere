@@ -151,3 +151,6 @@ app-login .stack > :nth-child(n+5) { animation-delay: .26s; }
 app-login input { transition: border-color .2s, box-shadow .2s; }
 app-login input:focus { border-color: #17479e; box-shadow: 0 0 0 4px rgb(23 71 158 / .18); }
 @media (prefers-reduced-motion: reduce) { app-login .stack, app-login .stack > * { animation: none; } }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+.stats div { display: grid; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.stats strong { font-size: 1.6rem; }
